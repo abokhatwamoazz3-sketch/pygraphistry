@@ -81,6 +81,7 @@ from graphistry.compute.gfql.row.dispatch import (
 )
 from graphistry.compute.gfql.row.entity_props import (
     LABEL_FLAG_PREFIX,
+    NODE_INTERNAL_COLS,
     edge_property_columns,
     entity_keys_series,
     format_edge_entity_text,
@@ -1413,6 +1414,20 @@ class RowPipelineMixin:
             out = (~out.astype("boolean")).where(~out.isna(), pd.NA)
         return out.reset_index(drop=True)
 
+    def _gfql_grouped_node_internal_property(self, table_df: DataFrameT, alias_name: str, prop: str) -> Optional[SeriesT]:
+        """``n.id``/``n.type``/``n.labels`` after whole-node grouping: read the node row by its carried id, as an ungrouped projection does."""
+        id_col = entity_id_column(alias_name)
+        base = self._gfql_rows_base_graph
+        if prop not in NODE_INTERNAL_COLS or id_col not in table_df.columns or base is None:
+            return None
+        nodes, node_key = base._nodes, base._node
+        if not isinstance(table_df, pd.DataFrame) or not isinstance(nodes, pd.DataFrame) or node_key is None:
+            return None
+        if prop not in nodes.columns or node_key not in nodes.columns:
+            return None
+        lookup = nodes.drop_duplicates(subset=[node_key]).set_index(node_key)[prop]
+        return table_df[id_col].map(lookup)
+
     @staticmethod
     def _gfql_report_absent_property(name: str) -> None:
         """Route an absent row-expression property through the shared strictness
@@ -1586,6 +1601,9 @@ class RowPipelineMixin:
                     and node.property in (NODE_IDENTITY_COLUMN, self._gfql_node_id_column())
                 ):
                     return True, table_df[entity_id_column(alias_name)]
+                grouped_value = self._gfql_grouped_node_internal_property(table_df, alias_name, node.property)
+                if grouped_value is not None:
+                    return True, grouped_value
                 if alias_name == node.property:
                     restore_col = shadow_restore_column(alias_name)
                     if restore_col in table_df.columns:
