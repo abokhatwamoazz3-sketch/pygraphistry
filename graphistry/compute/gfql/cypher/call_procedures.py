@@ -881,12 +881,8 @@ def _degree_rows(base_graph: Plottable) -> DataFrameT:
     if graph_with_degrees._nodes is None or graph_with_degrees._node is None:  # pragma: no cover
         raise RuntimeError("Cypher CALL graphistry.degree: node table or node id binding missing after get_degrees")
     node_id_col = graph_with_degrees._node
-    return cast(
-        DataFrameT,
-        graph_with_degrees._nodes.rename(columns={node_id_col: "nodeId"})[
-            ["nodeId", "degree", "degree_in", "degree_out"]
-        ],
-    )
+    selected = graph_with_degrees._nodes[[node_id_col, "degree", "degree_in", "degree_out"]]
+    return cast(DataFrameT, _rename_frame_columns(selected, {node_id_col: "nodeId"}))
 
 
 

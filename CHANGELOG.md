@@ -8,6 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Development]
 <!-- Do Not Erase This Section - Used for tracking unreleased changes -->
 
+### Fixed
+
+- **GFQL `CALL graphistry.degree()`** (#3260): a user node column named `nodeId` no longer clashes with the procedure's `nodeId` output when another column is bound as the node id. `CALL graphistry.degree() YIELD nodeId, degree RETURN nodeId, degree ORDER BY nodeId` now returns the bound ids on pandas and Polars, with or without a GFQL index, instead of raising.
+
 ## [0.63.0] - 2026-12-28
 
 ### Known issues
